@@ -1,68 +1,44 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 <head>
-  <title>Fake News Detection</title>
-  <style>
-    body {
-      width: 300px;
-      height: 400px;
-      margin: 0;
-      padding: 10px;
-      background-color: #f5f5f5;
-      font-family: Arial, sans-serif;
-    }
-    h1 {
-      text-align: center;
-      font-size: 20px;
-      margin-bottom: 20px;
-    }
-    img {
-      display: block;
-      margin: auto;
-      width: 100px;
-      height: 100px;
-    }
-    form {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-around;
-      height: 200px;
-    }
-    label {
-      font-size: 16px;
-      margin-bottom: 10px;
-    }
-    textarea {
-      height: 100px;
-      resize: none;
-      font-size: 16px;
-      padding: 5px;
-      border: 1px solid #ccc;
-    }
-    button {
-      font-size: 16px;
-      padding: 10px;
-      background-color: #4CAF50;
-      color: white;
-      border: none;
-      cursor: pointer;
-    }
-    p {
-      text-align: center;
-      font-size: 16px;
-      margin-top: 20px;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SignalCheck</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1>Fake News Detection</h1>
-  <img src="img/icon16.png" alt="Logo">
-  <form id="news-form">
-    <label for="news-text">Enter the news text:</label>
-    <textarea id="news-text"></textarea>
-    <button id="submit-button">Predict</button>
-  </form>
-  <p id="prediction-result"></p>
+  <main class="shell">
+    <header class="header">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div>
+        <p class="eyebrow">LOCAL NEWS CLASSIFIER</p>
+        <h1>SignalCheck</h1>
+      </div>
+      <span id="api-status" class="status status-checking">Checking API</span>
+    </header>
+
+    <p class="intro">Paste a news headline or article excerpt to see how it compares with the model's training examples.</p>
+
+    <form id="news-form">
+      <label for="news-text">News text</label>
+      <textarea id="news-text" name="text" placeholder="Paste a headline or article excerpt…" maxlength="50000" required></textarea>
+      <div class="field-meta"><span>Do not include personal or sensitive information.</span><span id="char-count">0 / 50,000</span></div>
+      <button id="submit-button" type="submit">Analyse text <span aria-hidden="true">→</span></button>
+    </form>
+
+    <section id="result" class="result" aria-live="polite" hidden>
+      <p class="eyebrow">MODEL OUTPUT</p>
+      <h2 id="result-title"></h2>
+      <p id="result-copy"></p>
+    </section>
+
+    <p id="error-message" class="error" role="alert" hidden></p>
+
+    <footer>
+      <p>ML classification is not fact-checking. Verify claims with reliable independent sources.</p>
+      <span>Runs locally · Flask API</span>
+    </footer>
+  </main>
   <script src="popup.js"></script>
 </body>
 </html>
