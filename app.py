@@ -1,37 +1,69 @@
-from flask import Flask, request, jsonify, render_template
+"""Local inference API for the Fake News Detector Chrome extension.
+
+The model artifacts were trained in the accompanying notebook. Keep the text
+normalization here aligned with the notebook's clean_text() implementation.
+"""
+from pathlib import Path
 import pickle
-import numpy as np
-from flask_cors import CORS
+import re
+
+from flask import Flask, jsonify, request
+from nltk.corpus import stopwords
+
+ROOT = Path(__file__).resolve().parent
+MAX_TEXT_LENGTH = 50_000
 
 app = Flask(__name__)
-CORS(app)
+app.config["MAX_CONTENT_LENGTH"] = 256 * 1024
 
-# Load the SVM model and TfidfVectorizer from the pickle files
-with open('svm_model.pkl', 'rb') as f:
-    model = pickle.load(f)
+# These artifacts are produced by SVM_2.ipynb and are expected at repository root.
+with (ROOT / "svm_model.pkl").open("rb") as model_file:
+    model = pickle.load(model_file)
+with (ROOT / "vectorizer.pkl").open("rb") as vectorizer_file:
+    vectorizer = pickle.load(vectorizer_file)
 
-with open('vectorizer.pkl', 'rb') as f:
-    vectorizer = pickle.load(f)
+try:
+    STOP_WORDS = set(stopwords.words("english"))
+except LookupError as exc:
+    raise RuntimeError(
+        "NLTK English stopwords are missing. Run "
+        "python -m nltk.downloader stopwords and restart the API."
+    ) from exc
 
-@app.route('/')
-def home():
-    return render_template('index.html')
 
-@app.route('/predict', methods=['POST'])
+def clean_text(text: str) -> str:
+    """Mirror the notebook's lowercase, punctuation and stopword cleanup."""
+    text = text.lower()
+    text = re.sub(r"[^\w\s]", "", text)
+    return " ".join(word for word in text.split() if word not in STOP_WORDS)
+
+
+@app.get("/health")
+def health():
+    return jsonify({"status": "ok", "model": "tfidf-svm"})
+
+
+@app.post("/predict")
 def predict():
-    # Get the text input from the form
-    text = request.form.get('text')
-    if text is not None:
-        # Transform the text using the TfidfVectorizer
-        text_transformed = vectorizer.transform([text])
+    payload = request.get_json(silent=True)
+    if payload is None:
+        payload = request.form
 
-        # Make the prediction using the SVM model
-        prediction = model.predict(text_transformed)[0]
+    text = payload.get("text") if hasattr(payload, "get") else None
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({"error": "Provide non-empty news text in the 'text' field."}), 400
+    if len(text) > MAX_TEXT_LENGTH:
+        return jsonify({"error": f"Text must be {MAX_TEXT_LENGTH:,} characters or fewer."}), 413
 
-        # Return the prediction as a JSON object
-        return jsonify({'prediction': int(prediction)})
-    else:
-        return jsonify({'error': 'Input text not provided.'})
+    features = vectorizer.transform([clean_text(text)])
+    prediction = int(model.predict(features)[0])
+    # The notebook's validation examples use 0 = real and 1 = fake.
+    return jsonify({
+        "prediction": prediction,
+        "label": "fake" if prediction == 1 else "real",
+        "notice": "This is a model classification, not a fact-check or verification of the claims."
+    })
 
-if __name__ == '__main__':
-    app.run(debug=True)
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=False)
