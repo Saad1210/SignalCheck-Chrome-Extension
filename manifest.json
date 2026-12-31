@@ -1,27 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Fake News Detection Extension",
-  "description": "A Chrome extension that predicts whether news articles are likely to be fake or not",
-  "version": "1.0",
-  "icons": {
-    "16": "img/icon16.png",
-    "48": "img/icon48.png",
-    "128": "img/icon128.png"
-  },
+  "name": "SignalCheck — News Classifier",
+  "description": "A local machine-learning classifier that estimates whether pasted news text resembles the dataset's real or fake examples.",
+  "version": "2.0.0",
   "action": {
+    "default_title": "Open SignalCheck",
     "default_popup": "popup.html"
   },
   "host_permissions": [
-    "http://127.0.0.1:5000/"
-  ],
-  "permissions": [
-    "activeTab",
-    "scripting"
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["popup.js"],
-      "matches": ["http://*/*", "https://*/*"]
-    }
+    "http://127.0.0.1:5000/*"
   ]
 }
